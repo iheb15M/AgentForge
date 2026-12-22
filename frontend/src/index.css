@@ -1,0 +1,425 @@
+/* Site fonts, theme colors, and shared page styles. */
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Archivo", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  --accent: #e1ff4b;
+  --accent-rgb: 225 255 78;
+  --accent-ink: #0A0B0D;
+  --accent-slider: 58%;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+  background-color: #090a0c;
+  font-family: var(--font-sans);
+  overflow-x: clip;
+}
+
+/* Centered 16:9 atmospheric backdrop locked to the exact 1344x756 grid & portrait phase */
+.hero-stage-backdrop {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: max(100%, calc(100vh * 16 / 9));
+  aspect-ratio: 16 / 9;
+  pointer-events: none;
+  user-select: none;
+}
+
+@media (max-width: 1023px) {
+  .hero-stage-backdrop {
+    width: 1450px;
+    top: 44%;
+  }
+}
+
+/* Subtle cool cyan-teal ambient aura behind the central visor portrait */
+.hero-glow {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      ellipse 30% 48% at 50% 54%,
+      rgba(22, 56, 64, 0.72) 0%,
+      rgba(13, 30, 36, 0.42) 48%,
+      rgba(9, 10, 12, 0) 100%
+    ),
+    radial-gradient(
+      ellipse 22% 30% at 51% 42%,
+      rgba(24, 72, 78, 0.34) 0%,
+      rgba(9, 10, 12, 0) 100%
+    );
+}
+
+/* Hairline architectural square grid (63/1344 = 4.6875%, 63/756 = 8.3333%) centered directly on x=50% */
+.hero-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(
+      to right,
+      transparent calc(50% - 0.5px),
+      rgba(168, 210, 216, 0.085) calc(50% - 0.5px),
+      rgba(168, 210, 216, 0.085) calc(50% + 0.5px),
+      transparent calc(50% + 0.5px)
+    ),
+    linear-gradient(to bottom, rgba(168, 210, 216, 0.085) 1px, transparent 1px);
+  background-size: 4.6875% 8.333333%;
+  background-position: 50% 0%;
+  -webkit-mask-image: radial-gradient(
+    ellipse 36% 47% at 52% 52%,
+    rgba(0, 0, 0, 0.95) 0%,
+    rgba(0, 0, 0, 0.55) 56%,
+    rgba(0, 0, 0, 0) 100%
+  );
+  mask-image: radial-gradient(
+    ellipse 36% 47% at 52% 52%,
+    rgba(0, 0, 0, 0.95) 0%,
+    rgba(0, 0, 0, 0.55) 56%,
+    rgba(0, 0, 0, 0) 100%
+  );
+}
+
+.hero-portrait-mask {
+  position: absolute;
+  top: 6%;
+  left: 36%;
+  width: 34%;
+  height: 94%;
+  -webkit-mask-image: radial-gradient(ellipse 58% 62% at 50% 46%, black 42%, transparent 78%);
+  mask-image: radial-gradient(ellipse 58% 62% at 50% 46%, black 42%, transparent 78%);
+}
+
+.hero-portrait-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+}
+
+.hero-portrait-fallback {
+  position: absolute;
+  inset: 22% 38% 12% 38%;
+  border-radius: 9999px;
+  background: radial-gradient(
+    ellipse 60% 65% at 50% 42%,
+    rgb(var(--accent-rgb) / 0.22) 0%,
+    rgba(28, 88, 98, 0.35) 38%,
+    rgba(9, 10, 12, 0) 76%
+  );
+  filter: blur(22px);
+}
+
+/* Mobile standalone cropped portrait frame */
+.hero-portrait-mobile-frame {
+  position: relative;
+  width: min(340px, 86vw);
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  -webkit-mask-image: radial-gradient(
+    ellipse 52% 52% at 50% 50%,
+    black 55%,
+    transparent 98%
+  );
+  mask-image: radial-gradient(
+    ellipse 52% 52% at 50% 50%,
+    black 55%,
+    transparent 98%
+  );
+}
+
+.hero-portrait-mobile-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+}
+
+.studio-building {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 0%,
+    #000 68%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(to bottom, #000 0%, #000 68%, transparent 100%);
+}
+
+/* Exact dark glass surface matching navbar and floating right cards */
+.forge-surface {
+  background-color: rgba(18, 21, 26, 0.92);
+  border: 1px solid #2c313a;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.forge-logo {
+  display: block;
+  height: 1.75rem;
+  aspect-ratio: 942.05 / 163.4;
+  background-color: var(--accent);
+  -webkit-mask: var(--forge-logo) left center / contain no-repeat;
+  mask: var(--forge-logo) left center / contain no-repeat;
+}
+
+@media (min-width: 640px) {
+  .forge-logo {
+    height: 2rem;
+  }
+}
+
+/* Stacked 4-line headline geometry calibrated to match the reference 4-line block */
+.hero-headline {
+  font-family: var(--font-display);
+  font-variation-settings: "wdth" 89;
+  font-weight: 700;
+  letter-spacing: -0.018em;
+  line-height: 0.97;
+}
+
+/* Primary chartreuse CTA */
+.forge-btn-primary {
+  background-color: var(--accent);
+  color: var(--accent-ink);
+  transition:
+    transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.forge-btn-primary:hover {
+  filter: brightness(1.05);
+}
+
+.forge-btn-primary:active {
+  transform: translateY(1px);
+}
+
+/* Accent-aware focus ring */
+.forge-focus:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Dark input & select field inside Customize Agent */
+.forge-field {
+  background-color: #20242b;
+  border: 1px solid #323742;
+  color: #e6e9ef;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.forge-field:hover {
+  border-color: #434957;
+}
+
+.forge-field:focus {
+  outline: none;
+  border-color: rgb(var(--accent-rgb) / 0.8);
+  background-color: #242931;
+}
+
+/* Theme Color custom range slider matching exact track + thumb fill */
+.agent-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 3px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    to right,
+    var(--accent) 0%,
+    var(--accent) var(--accent-slider),
+    #353b45 var(--accent-slider),
+    #353b45 100%
+  );
+  cursor: pointer;
+}
+
+.agent-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 9999px;
+  background: var(--accent);
+  border: 1px solid #0e1116;
+  box-shadow: 0 0 6px rgb(var(--accent-rgb) / 0.45);
+  transition: transform 120ms ease;
+}
+
+.agent-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.2);
+}
+
+.agent-slider::-moz-range-thumb {
+  width: 9px;
+  height: 9px;
+  border-radius: 9999px;
+  background: var(--accent);
+  border: 1px solid #0e1116;
+  box-shadow: 0 0 6px rgb(var(--accent-rgb) / 0.45);
+  transition: transform 120ms ease;
+}
+
+.agent-slider:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.agent-swatch {
+  background-color: var(--accent);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.22),
+    0 0 0 1px #0e1116;
+}
+
+.agent-sv {
+  background-color: hsl(var(--picker-hue) 100% 50%);
+  background-image:
+    linear-gradient(to top, #000, transparent),
+    linear-gradient(to right, #fff, transparent);
+}
+
+.agent-hue {
+  background: linear-gradient(
+    to right,
+    #ff2a2a 0%,
+    #ffe14a 16%,
+    #4dff4a 33%,
+    #4dfff0 50%,
+    #4d7cff 66%,
+    #e14dff 83%,
+    #ff2a2a 100%
+  );
+}
+
+.agent-picker-thumb {
+  box-shadow:
+    0 0 0 1px #0e1116,
+    0 1px 4px rgb(0 0 0 / 0.45);
+}
+
+.agent-accent-text {
+  color: var(--accent);
+}
+
+/* Compiled markdown inside chat bubbles */
+.chat-md > :first-child {
+  margin-top: 0;
+}
+
+.chat-md > :last-child {
+  margin-bottom: 0;
+}
+
+.chat-md-p {
+  margin: 0 0 0.55em;
+}
+
+.chat-md-heading {
+  margin: 0.45em 0 0.3em;
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+
+.chat-md h1.chat-md-heading {
+  font-size: 1.05em;
+}
+
+.chat-md h2.chat-md-heading,
+.chat-md h3.chat-md-heading {
+  font-size: 1em;
+}
+
+.chat-md-list {
+  margin: 0.2em 0 0.55em;
+  padding-left: 1.15em;
+}
+
+.chat-md-list {
+  list-style: disc;
+}
+
+.chat-md-list-ordered {
+  list-style: decimal;
+}
+
+.chat-md-list li + li {
+  margin-top: 0.15em;
+}
+
+.chat-md-quote {
+  margin: 0.35em 0 0.55em;
+  border-left: 2px solid rgb(255 255 255 / 0.22);
+  padding-left: 0.65em;
+  opacity: 0.92;
+}
+
+.chat-md-code,
+.chat-md-pre {
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+}
+
+.chat-md-code {
+  border-radius: 4px;
+  background: rgb(255 255 255 / 0.08);
+  padding: 0.05em 0.3em;
+}
+
+.chat-md-pre {
+  margin: 0.35em 0 0.55em;
+  overflow-x: auto;
+  border-radius: 8px;
+  background: rgb(0 0 0 / 0.28);
+  padding: 0.55em 0.7em;
+  white-space: pre-wrap;
+}
+
+.chat-md-link {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.chat-md-hr {
+  margin: 0.55em 0;
+  border: 0;
+  border-top: 1px solid rgb(255 255 255 / 0.16);
+}
+
+/* Subtle modal entrance */
+@keyframes forgeModalIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.forge-modal-in {
+  animation: forgeModalIn 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .forge-btn-primary,
+  .agent-slider::-webkit-slider-thumb,
+  .agent-slider::-moz-range-thumb,
+  .forge-modal-in {
+    transition: none;
+    animation: none;
+  }
+}

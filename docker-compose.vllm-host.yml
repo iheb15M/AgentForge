@@ -1,0 +1,13 @@
+# Optional override for host-run API development.
+# Publishes vLLM on the local machine so a backend started outside Compose
+# can reach VLLM_BASE_URL=http://localhost:8001 and
+# VLLM_EMBEDDING_BASE_URL=http://localhost:8002.
+# Do not use this override in production. The default Compose file keeps
+# both model servers reachable only from the backend on the internal network.
+services:
+  vllm:
+    ports:
+      - "${VLLM_PORT:-8001}:8000"
+  vllm-embed:
+    ports:
+      - "${VLLM_EMBEDDING_PORT:-8002}:8000"

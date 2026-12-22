@@ -1,0 +1,205 @@
+# Local services: database, Redis, API, storage, frontend, chat model, and embedding model.
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-agentforge}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-agentforge}
+      POSTGRES_DB: ${POSTGRES_DB:-agentforge}
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-agentforge}:${POSTGRES_PASSWORD:-agentforge}@db:5432/${POSTGRES_DB:-agentforge}
+      REDIS_URL: redis://redis:6379
+      SECRET_KEY: ${SECRET_KEY:-dev-only-change-me-not-for-production-use}
+      AGENT_TOKEN_SECRET: ${AGENT_TOKEN_SECRET:-dev-only-agent-token-secret-not-the-auth-key}
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-30}
+      JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+      S3_ENDPOINT: http://minio:9000
+      S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:-http://localhost:9000}
+      S3_BUCKET: ${S3_BUCKET:-agents}
+      S3_ACCESS_KEY: ${MINIO_ROOT_USER:-agentforge}
+      S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-agentforge-storage}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      VLLM_BASE_URL: http://vllm:8000
+      VLLM_API_KEY: ${VLLM_API_KEY:-local-dev-key}
+      VLLM_MODEL: ${VLLM_MODEL:-Qwen/Qwen3-8B-AWQ}
+      VLLM_EMBEDDING_BASE_URL: http://vllm-embed:8000
+      VLLM_EMBEDDING_MODEL: ${VLLM_EMBEDDING_MODEL:-Qwen/Qwen3-Embedding-4B}
+      CHAT_DISCUSSION_TTL_HOURS: ${CHAT_DISCUSSION_TTL_HOURS:-12}
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+
+  minio:
+    image: pgsty/silo:RELEASE.2026-09-16T00-00-00Z
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-agentforge}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-agentforge-storage}
+    ports:
+      - "${MINIO_API_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "silo", "healthcheck", "live"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  minio-init:
+    image: pgsty/mc:latest
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-agentforge}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-agentforge-storage}
+      S3_BUCKET: ${S3_BUCKET:-agents}
+    depends_on:
+      minio:
+        condition: service_healthy
+    volumes:
+      - ./docker/minio/cors.json:/cors.json:ro
+    entrypoint: >
+      /bin/sh -c "
+      mc alias set local http://minio:9000 $$MINIO_ROOT_USER $$MINIO_ROOT_PASSWORD &&
+      mc mb -p local/$$S3_BUCKET || true &&
+      mc anonymous set download local/$$S3_BUCKET &&
+      mc cors set local/$$S3_BUCKET /cors.json
+      "
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:8000}
+    ports:
+      - "${FRONTEND_PORT:-5173}:80"
+    depends_on:
+      - backend
+
+  vllm:
+    image: vllm/vllm-openai:latest
+    container_name: qwen-vllm
+    restart: unless-stopped
+    expose:
+      - "8000"
+    volumes:
+      - ${HF_CACHE:-./models/huggingface}:/root/.cache/huggingface
+    ipc: host
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    command:
+      - --model
+      - ${VLLM_MODEL:-Qwen/Qwen3-8B-AWQ}
+      - --max-model-len
+      - ${VLLM_MAX_MODEL_LEN:-4096}
+      - --gpu-memory-utilization
+      - ${VLLM_GPU_MEMORY_UTILIZATION:-0.65}
+      - --max-num-seqs
+      - ${VLLM_MAX_NUM_SEQS:-2}
+      - --api-key
+      - ${VLLM_API_KEY:-local-dev-key}
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python3",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 180s
+
+  vllm-embed:
+    image: vllm/vllm-openai:latest
+    container_name: qwen-vllm-embed
+    restart: unless-stopped
+    expose:
+      - "8000"
+    volumes:
+      - ${HF_CACHE:-./models/huggingface}:/root/.cache/huggingface
+    ipc: host
+    depends_on:
+      vllm:
+        condition: service_healthy
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    command:
+      - --model
+      - ${VLLM_EMBEDDING_MODEL:-Qwen/Qwen3-Embedding-4B}
+      - --runner
+      - pooling
+      - --convert
+      - embed
+      - --quantization
+      - ${VLLM_EMBEDDING_QUANTIZATION:-fp8_per_tensor}
+      - --max-model-len
+      - ${VLLM_EMBEDDING_MAX_MODEL_LEN:-4096}
+      - --gpu-memory-utilization
+      - ${VLLM_EMBEDDING_GPU_MEMORY_UTILIZATION:-0.48}
+      - --max-num-seqs
+      - ${VLLM_EMBEDDING_MAX_NUM_SEQS:-2}
+      - --max-num-batched-tokens
+      - ${VLLM_EMBEDDING_MAX_NUM_BATCHED_TOKENS:-4096}
+      - --enforce-eager
+      - --api-key
+      - ${VLLM_API_KEY:-local-dev-key}
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python3",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 300s
+
+volumes:
+  postgres_data:
+  redis_data:
+  minio_data:
